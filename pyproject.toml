@@ -31,6 +31,8 @@ dev = [
     "scrapy==2.13.0",
     "beautifulsoup4==4.13.5",
     "lxml==6.0.1",
+    "pytest-playwright==0.7.1",
+    "playwright==1.55.0"
 ]
 
 [tool.ruff.lint]

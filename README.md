@@ -97,7 +97,20 @@ make compose-down
 make unit-tests
 ```
 
+
 Log in to [LangSmith](https://smith.langchain.com/), navigate to `Datasets & Experiments`, and review the test results.
+
+- End2End tests
+    - Follow the setup mentioned in Frontend Repository 
+    - Install Chromium
+        ```python -m playwright install chromium```
+    - so
+ 
+
+```bash 
+make e2e-tests
+```
+
 
 </details>
 

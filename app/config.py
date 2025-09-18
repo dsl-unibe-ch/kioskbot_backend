@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     ENV: str
 
-    BASE_URL: str
+    FRONTEND_URL: str
     DOCS_URL: str | None = None
     REDOC_URL: str | None = None
     APP_TITLE: str
