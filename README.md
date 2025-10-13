@@ -351,9 +351,60 @@ make convert-mht-to-txt-ideenlabor
 
 ## Release process
 <details>
-<summary>Create a new release</summary>
+<summary>Click to expand</summary>
 
-- Create a new release on GitHub with the same version as in `pyproject.toml`. Note that the `Generate Release Notes` workflow will generate the release notes after the new release is created.
+1. **Freeze the main branch:** Notify the team that the `main` branch is frozen. No merges are allowed until the release is complete.
+
+1. **Update version:** Update the version number in [pyproject.toml](./pyproject.toml).
+
+1. **Build and push dev docker image:**
+    - Build: `make build-image-dev`
+    - Push: `make push-image-dev`
+
+1. **Push dev docker compose file:** 
+    - Push: `make push-docker-compose-dev` (TO-DO)
+
+1. **Provision dev environment:** Follow the [Terraform instructions](./README.md#terraform) to create a `dev` environment.
+
+1. **Run end-to-end tests:** Execute `make e2e-tests-workflow` on the dev environment (TO-DO).
+
+1. **Handle test results:**
+    - If tests fail: Fix issues locally, then repeat steps 3–6.
+    - If tests pass: Destroy the `dev` environment using [Terraform instructions](./README.md#terraform).
+
+1. **Build and push prod docker image:**
+    - Build: `make build-image-prod`
+    - Push: `make push-image-prod`
+
+1. **Push prod docker compose file:** 
+    - Push: `make push-docker-compose-prod` (TO-DO)
+
+
+1. **Deploy to staging slot:** Deploy the new prod image to the `staging` slot:
+    
+    ```bash
+    az webapp config container set \
+    --resource-group <ProdResourceGroup> \
+    --name <ProdWebAppName> \
+    --slot staging \
+    --docker-custom-image-name <RegistryName>.azurecr.io/<ImageName>:<Tag> \
+    --docker-registry-server-url https://<RegistryName>.azurecr.io
+    ```
+
+1. **Test in staging slot:**
+    - TO-DO: Coordinate with Sukanya for testing procedures, but the high level steps are:
+        - In the frontend repo, set the backend URL to the staging slot.
+        - Enable the web app to accept requests from the local frontend if needed.
+        - Run the tests
+        - After testing, revert any web app temporary settings.
+
+1. **Swap slots:** Promote the staging slot to production: `az webapp deployment slot swap --resource-group <ResourceGroupName> --name <AppName> --slot staging --target-slot production`
+
+1. **Clean up staging slot:** Delete the container from the `staging` slot.
+
+1. **Create GitHub release:** Create a new release on GitHub using the updated version from [pyproject.toml](./pyproject.toml). The `Generate Release Notes` workflow will automatically generate release notes after the new release has been created.
+
+1. **Unfreeze the main branch:** Inform the team that the main branch is unfrozen and merges can resume.
 
 </details>
 
