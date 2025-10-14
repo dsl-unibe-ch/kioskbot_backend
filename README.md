@@ -355,7 +355,7 @@ make convert-mht-to-txt-ideenlabor
 
 1. **Freeze the main branch:** Notify the team that the `main` branch is frozen. No merges are allowed until the release is complete.
 
-1. **Update version:** Update the version number in [pyproject.toml](./pyproject.toml).
+1. **Update version:** Update the version number in [pyproject.toml](./pyproject.toml). We use major.minor.patch versioning.
 
 1. **Build and push dev docker image:**
     - Build: `make build-image-dev`
@@ -366,7 +366,12 @@ make convert-mht-to-txt-ideenlabor
 
 1. **Provision dev environment:** Follow the [Terraform instructions](./README.md#terraform) to create a `dev` environment.
 
-1. **Run end-to-end tests:** Execute `make e2e-tests-workflow` on the dev environment (TO-DO).
+1. **Test in dev environment:**
+    - TO-DO: Coordinate with Sukanya for running the end-2-end tests on the dev environment, but the high level steps are:
+        - In the frontend repo, set the backend URL to the staging slot.
+        - Enable the web app to accept requests from the local frontend if needed.
+        - Run the tests
+        - After testing, revert any web app temporary settings.
 
 1. **Handle test results:**
     - If tests fail: Fix issues locally, then repeat steps 3–6.
@@ -379,7 +384,6 @@ make convert-mht-to-txt-ideenlabor
 1. **Push prod docker compose file:** 
     - Push: `make push-docker-compose-prod` (TO-DO)
 
-
 1. **Deploy to staging slot:** Deploy the new prod image to the `staging` slot:
     
     ```bash
@@ -391,8 +395,8 @@ make convert-mht-to-txt-ideenlabor
     --docker-registry-server-url https://<RegistryName>.azurecr.io
     ```
 
-1. **Test in staging slot:**
-    - TO-DO: Coordinate with Sukanya for testing procedures, but the high level steps are:
+1. **Test in staging slot of the prod environment:**
+    - TO-DO: Coordinate with Sukanya for running the end-2-end tests on the staging slot of the prod environment, but the high level steps are:
         - In the frontend repo, set the backend URL to the staging slot.
         - Enable the web app to accept requests from the local frontend if needed.
         - Run the tests
