@@ -6,6 +6,7 @@ by both ``tests/unit/`` and ``scripts/assessment_data/``.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # Directories
@@ -71,8 +72,14 @@ def prod_logs_path(customer_name: str, extension: str = "xlsx") -> Path:
 
 
 def answerable_questions_source_path(customer_name: str) -> Path:
-    """Return the source workbook for answerable-questions generation."""
-    return TESTS_DATA_DIR / customer_name / "processed_data.xlsx"
+    """Return the latest processed workbook for answerable-question generation."""
+    environment = os.environ.get("ENV", "dev")
+    customer_dir = TESTS_DATA_DIR / environment / customer_name
+
+    return max(
+        customer_dir.glob("*/processed_data.xlsx"),
+        key=lambda path: int(path.parent.name),
+    )
 
 
 def generated_answerable_questions_path(customer_name: str) -> Path:
@@ -85,6 +92,6 @@ def langfuse_regression_dataset_name(customer_name: str) -> str:
     return f"{customer_name}_regression_cases"
 
 
-def langfuse_answerable_dataset_name(customer_name: str) -> str:
+def langfuse_answerable_dataset_name(customer_name: str, run_timestamp: str) -> str:
     """Return the Langfuse dataset name for answerable Q&A."""
-    return f"{customer_name}_answerable_questions"
+    return f"{customer_name}_answerable_questions_{run_timestamp}"

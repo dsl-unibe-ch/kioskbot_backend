@@ -96,17 +96,19 @@ The list of customers can be found in `app/agent/utils.py` under the `customer_n
 <details>
 <summary>Click to expand</summary>
 
-The script reads the knowledge base Excel file for a given customer, generates answerable question–answer pairs (with verbatim supporting sentences), saves them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
+The workflow first uses `download_latest_processed_data.py` to download the latest processed ETL workbook for a given customer from Azure Blob Storage. It then uses `generate_assessment_dataset.py` to generate answerable question–answer pairs with supporting sentences, save them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
 
-### Prerequisites
-
-Place the knowledge base workbook at:
+### To download the latest ETL workbook, run:
+```bash
+make download-latest-processed-data CUSTOMER_NAME=quality
+# or
+make download-latest-processed-data CUSTOMER_NAME=innovation
 ```
-tests/data/<CUSTOMER_NAME>/processed_data.xlsx
-```
-The workbook must contain a `text` column with the document content.
 
-### Run
+`The latest workbook will be saved under:`
+tests/data/dev/<CUSTOMER_NAME>/<RUN_TIMESTAMP>/processed_data.xlsx
+
+### To generate the assessment dataset, run
 
 ```bash
 make generate-assessment-dataset CUSTOMER_NAME=quality

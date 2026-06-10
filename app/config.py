@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     AZURE_CONTAINER_STORAGE_NAME: str | None = None
     AZURE_CONTAINER_STORAGE_SECRETS_NAME: str | None = None
 
+    AZURE_CONTAINER_STORAGE_ETL_FILES_NAME: str
+
     KAFKA_BOOTSTRAP_SERVERS: str
     KAFKA_TOPIC: str
 
