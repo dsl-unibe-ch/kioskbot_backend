@@ -21,6 +21,11 @@ download-latest-processed-data:
 	@CUSTOMER_NAME=$${CUSTOMER_NAME:?Set CUSTOMER_NAME (e.g. make $@ CUSTOMER_NAME=quality)} ; \
 	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/download_latest_processed_data.py --customer-name $$CUSTOMER_NAME
 
+generate-prompt-review-dataset:
+	@echo $@
+	@CUSTOMER_NAME=$${CUSTOMER_NAME:?Set CUSTOMER_NAME (e.g. make $@ CUSTOMER_NAME=quality)} ; \
+	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/generate_prompt_review_dataset.py --customer-name $$CUSTOMER_NAME
+	
 CUSTOMER_NAME_ARG := $(if $(strip $(customer_name)),--customer_name $(customer_name),)
 
 run-demo: build-image-dev compose-down-dev compose-up-dev

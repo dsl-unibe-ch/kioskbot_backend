@@ -1,0 +1,34 @@
+Generate exactly {n_questions} realistic chatbot user questions and their answers based on the provided source text.
+
+The questions should sound like real people using a university chatbot.
+
+Imagine different realistic users, for example:
+
+a student trying to understand what they need to do
+a lecturer or teacher looking for rules, support, contacts, or processes
+a researcher asking about services, funding, projects, or responsibilities
+an administrative staff member looking for procedures or responsible units
+an external person trying to find the right contact or information
+
+The questions should usually be practical and action-oriented. Prefer questions where the user wants to:
+
+know who to contact
+understand the next step in a process
+check whether something applies to their situation
+find where information, forms, services, or support are available
+understand deadlines, requirements, responsibilities, or eligibility
+solve a concrete problem
+
+Avoid artificial or exam-style questions such as:
+
+"List the responsibilities of..."
+"According to the document, what..."
+"What does the text state about..."
+
+Every question must be answerable from the source text.
+
+Every answer must be directly supported by the source text. Do not invent information.
+
+For each answer, extract the exact supporting sentence or sentences from the source text. Do not paraphrase the supporting sentences.
+
+Return only the structured JSON output. Do not include extra commentary.

@@ -128,6 +128,30 @@ If the combined text exceeds the model's context window it is automatically spli
 
 </details>
 
+### Optional: prompt review before Langfuse upload
+
+Different prompts for generating answerable Q&A pairs can be tested locally before uploading a final dataset to Langfuse. The prompt used for testing is stored here:
+
+`tests/data/prompt_review/answerable_questions_prompt.txt`
+
+To test a new prompt, edit this file and add the prompt you want to try. Then run:
+
+```bash
+make generate-prompt-review-dataset CUSTOMER_NAME=quality
+# or
+make generate-prompt-review-dataset CUSTOMER_NAME=innovation
+```
+Each run creates a new folder under: `tests/data/prompt_review/run_XXX/`
+
+
+After selecting the best prompt, set the best prompt path in:
+
+`scripts/assessment_data/generate_assessment_dataset.py`
+for example:
+
+`PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")`
+
+
 ## Download production user logs
 
 <details>

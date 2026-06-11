@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+from pathlib import Path
 
 import pandas as pd
 from langfuse._client.client import Langfuse as LangfuseClient
@@ -28,6 +29,9 @@ NUMBER_OF_QUESTIONS = 100
 # Stay well under the 272K token model limit
 # (~4 chars/token, leave room for prompt + response)
 MAX_CHARS_PER_CHUNK = 750_000
+
+# This path returns the selected prompt to generate the Q&A answerable dataset
+PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")
 
 
 class QuestionAnswer(BaseModel):
@@ -73,18 +77,15 @@ def _split_into_chunks(texts: list[str], max_chars: int) -> list[str]:
 
 
 def _generate_from_chunk(
-    text: str, *, client: AzureOpenAI, config: Settings, n_questions: int
+    text: str,
+    *,
+    client: AzureOpenAI,
+    config: Settings,
+    prompt_template: str,
+    n_questions: int,
 ) -> list[dict]:
     """Call the LLM for a single text chunk."""
-    prompt = (
-        f"Generate {n_questions} relevant questions and their answers "
-        "based on the provided text. "
-        "Every answer must be directly supported by the text. Do not "
-        "include questions whose answers are not present. "
-        "For each answer, also extract the verbatim supporting "
-        "sentences from the text. "
-        "Return only the structured JSON — no extra commentary."
-    )
+    prompt = prompt_template.format(n_questions=n_questions)
     completion = client.beta.chat.completions.parse(
         model=config.AZURE_OPENAI_CHAT_DEPLOYMENT,
         messages=[
@@ -108,7 +109,11 @@ def _generate_from_chunk(
 
 
 def generate_answerable_questions(
-    texts: list[str], *, client: AzureOpenAI, config: Settings
+    texts: list[str],
+    *,
+    client: AzureOpenAI,
+    config: Settings,
+    prompt_template: str,
 ) -> list[dict]:
     """Generate answerable Q&A pairs from document texts."""
     chunks = _split_into_chunks(texts, MAX_CHARS_PER_CHUNK)
@@ -120,7 +125,11 @@ def generate_answerable_questions(
     for i, chunk in enumerate(chunks, 1):
         logger.info("Processing chunk %d/%d (%d chars)...", i, len(chunks), len(chunk))
         cases = _generate_from_chunk(
-            chunk, client=client, config=config, n_questions=n_per_chunk
+            chunk,
+            client=client,
+            config=config,
+            prompt_template=prompt_template,
+            n_questions=n_per_chunk,
         )
         all_cases.extend(cases)
         logger.info(
@@ -149,8 +158,7 @@ def upload_to_langfuse(
     langfuse.create_dataset(
         name=dataset_name,
         description=(
-            f"Answerable Q&A pairs generated from the "
-            f"{customer_name} knowledge base."
+            f"Answerable Q&A pairs generated from the {customer_name} knowledge base."
         ),
     )
     logger.info("Created Langfuse dataset '%s'", dataset_name)
@@ -181,6 +189,9 @@ def main() -> None:
 
     config = Settings()  # type: ignore[call-arg]
 
+    prompt_template = PROMPT_PATH.read_text(encoding="utf-8")
+    logger.info("Using prompt: %s", PROMPT_PATH)
+
     source_path = answerable_questions_source_path(customer_name)
     run_timestamp = source_path.parent.name
 
@@ -198,8 +209,7 @@ def main() -> None:
     df = pd.read_excel(source_path)
     if "text" not in df.columns:
         message = (
-            f"Expected a 'text' column in {source_path}, "
-            f"found: {list(df.columns)}"
+            f"Expected a 'text' column in {source_path}, found: {list(df.columns)}"
         )
         raise ValueError(message)
 
@@ -208,7 +218,9 @@ def main() -> None:
     logger.info("Loaded %d rows, total text length: %d chars", len(texts), total_chars)
 
     client = make_client(config)
-    cases = generate_answerable_questions(texts, client=client, config=config)
+    cases = generate_answerable_questions(
+        texts, client=client, config=config, prompt_template=prompt_template
+    )
     logger.info("Generated %d answerable questions", len(cases))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
