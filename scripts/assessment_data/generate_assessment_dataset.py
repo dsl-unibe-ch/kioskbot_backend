@@ -93,14 +93,7 @@ def _split_into_chunks(texts: list[str], max_chars: int) -> list[str]:
     return chunks
 
 
-def _generate_from_chunk(
-    text: str,
-    *,
-    client: AzureOpenAI,
-    config: Settings,
-    prompt_template: str,
-    n_questions: int,
-) -> list[dict]:
+def _generate_from_chunk(text: str, *, client: AzureOpenAI, config: Settings, prompt_template: str, n_questions: int) -> list[dict]:
     """Call the LLM for a single text chunk."""
     prompt = prompt_template.format(n_questions=n_questions)
     completion = client.beta.chat.completions.parse(
@@ -125,13 +118,7 @@ def _generate_from_chunk(
     ]
 
 
-def generate_answerable_questions(
-    texts: list[str],
-    *,
-    client: AzureOpenAI,
-    config: Settings,
-    prompt_template: str,
-) -> list[dict]:
+def generate_answerable_questions(texts: list[str], *, client: AzureOpenAI, config: Settings, prompt_template: str) -> list[dict]:
     """Generate answerable Q&A pairs from document texts."""
     chunks = _split_into_chunks(texts, MAX_CHARS_PER_CHUNK)
     n_per_chunk = max(1, NUMBER_OF_QUESTIONS // len(chunks))
@@ -158,14 +145,7 @@ def generate_answerable_questions(
     return all_cases
 
 
-def upload_to_langfuse(
-    cases: list[dict],
-    *,
-    customer_name: str,
-    run_timestamp: str,
-    dataset_name: str,
-    config: Settings,
-) -> None:
+def upload_to_langfuse(cases: list[dict], *, customer_name: str, run_timestamp: str, dataset_name: str, config: Settings) -> None:
     """Upload answerable Q&A cases to a Langfuse dataset."""
     langfuse = LangfuseClient(
         public_key=config.LANGFUSE_PUBLIC_KEY,
