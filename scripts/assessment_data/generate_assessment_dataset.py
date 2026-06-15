@@ -30,7 +30,7 @@ NUMBER_OF_QUESTIONS = 100
 MAX_CHARS_PER_CHUNK = 750_000
 
 # This path returns the selected prompt to generate the Q&A answerable dataset
-PROMPT_PATH = Path("tests/data/prompt_review/run_006/prompt.txt")
+PROMPT_PATH = Path("tests/data/prompt_review/run_008/prompt.txt")
 
 
 class QuestionAnswer(BaseModel):
@@ -121,19 +121,31 @@ def _generate_from_chunk(text: str, *, client: AzureOpenAI, config: Settings, pr
 def generate_answerable_questions(texts: list[str], *, client: AzureOpenAI, config: Settings, prompt_template: str) -> list[dict]:
     """Generate answerable Q&A pairs from document texts."""
     chunks = _split_into_chunks(texts, MAX_CHARS_PER_CHUNK)
-    n_per_chunk = max(1, NUMBER_OF_QUESTIONS // len(chunks))
+    total_chars = sum(len(chunk) for chunk in chunks)
+    questions_per_chunk = [
+        max(1, round(NUMBER_OF_QUESTIONS * len(chunk) / total_chars))
+        for chunk in chunks
+    ]
     logger.info(
-        "Generating Q&A from %d chunk(s), ~%d questions each", len(chunks), n_per_chunk
+        "Generating Q&A from %d chunk(s), %d total requested questions",
+        len(chunks),
+        sum(questions_per_chunk),
     )
     all_cases: list[dict] = []
-    for i, chunk in enumerate(chunks, 1):
-        logger.info("Processing chunk %d/%d (%d chars)...", i, len(chunks), len(chunk))
+    for i, (chunk, n_questions) in enumerate(zip(chunks, questions_per_chunk), 1):
+        logger.info(
+            "Processing chunk %d/%d (%d chars, %d questions)...",
+            i,
+            len(chunks),
+            len(chunk),
+            n_questions,
+        )
         cases = _generate_from_chunk(
             chunk,
             client=client,
             config=config,
             prompt_template=prompt_template,
-            n_questions=n_per_chunk,
+            n_questions=n_questions,
         )
         all_cases.extend(cases)
         logger.info(
