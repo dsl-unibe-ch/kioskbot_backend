@@ -6,7 +6,6 @@ by both ``tests/unit/`` and ``scripts/assessment_data/``.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 # Directories
@@ -69,18 +68,6 @@ def regression_cases_path(customer_name: str) -> Path:
 def prod_logs_path(customer_name: str, extension: str = "xlsx") -> Path:
     """Return the downloaded prod logs path for a customer."""
     return DOWNLOADED_PROD_LOGS_DIR / f"{customer_name}.{extension}"
-
-
-def answerable_questions_source_path(customer_name: str) -> Path:
-    """Return the latest processed workbook for answerable-question generation."""
-    environment = os.environ.get("ENV", "dev")
-    customer_dir = TESTS_DATA_DIR / environment / customer_name
-
-    return max(
-        customer_dir.glob("*/processed_data.xlsx"),
-        key=lambda path: int(path.parent.name),
-    )
-
 
 def generated_answerable_questions_path(customer_name: str) -> Path:
     """Return the JSONL path for generated answerable questions."""

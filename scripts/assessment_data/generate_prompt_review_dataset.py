@@ -13,7 +13,6 @@ from openai import AzureOpenAI
 from pydantic import BaseModel
 
 from app.config import Settings
-from tests.dataset_config import answerable_questions_source_path
 
 logger = logging.getLogger("prompt-review-dataset-generator")
 logger.setLevel(logging.DEBUG)
@@ -173,6 +172,25 @@ def add_metadata(cases: list[dict], metadata: dict) -> list[dict]:
     """Add generation metadata to all cases."""
     return [{**case, "metadata": metadata} for case in cases]
 
+def metadata_from_source_path(source_path: Path) -> tuple[str, str, str]:
+    """Extract environment, customer name, and timestamp from source path."""
+    parts = source_path.parts
+
+    try:
+        data_index = parts.index("data")
+        environment = parts[data_index + 1]
+        customer_name = parts[data_index + 2]
+        run_timestamp = parts[data_index + 3]
+    except (ValueError, IndexError) as error:
+        message = (
+            "Expected source path format: "
+            "tests/data/<environment>/<customer_name>/<run_timestamp>/"
+            "processed_data.xlsx"
+        )
+        raise ValueError(message) from error
+
+    return environment, customer_name, run_timestamp
+
 
 def write_jsonl(cases: list[dict], output_path: Path) -> None:
     """Write generated cases as JSONL."""
@@ -213,14 +231,13 @@ def parse_args() -> argparse.Namespace:
         description="Generate local prompt-review Q&A dataset."
     )
     parser.add_argument(
-        "--customer-name",
+        "--source-path",
+        type=Path,
         required=True,
-        help="Customer name, e.g. quality or innovation.",
-    )
-    parser.add_argument(
-        "--environment",
-        default="dev",
-        help="Environment used to select the processed workbook.",
+        help=(
+            "Path to the selected processed workbook, for example "
+            "tests/data/dev/quality/1773869498/processed_data.xlsx."
+        ),
     )
     return parser.parse_args()
 
@@ -228,13 +245,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """Generate a local prompt-review dataset."""
     args = parse_args()
-    customer_name = args.customer_name
-    environment = args.environment
+    source_path = args.source_path
+    environment, customer_name, run_timestamp = metadata_from_source_path(source_path)
 
     config = Settings()  # type: ignore[call-arg]
-
-    source_path = answerable_questions_source_path(customer_name)
-    run_timestamp = source_path.parent.name
 
     run_dir = next_prompt_run_dir(PROMPT_REVIEW_ROOT)
     run_dir.mkdir(parents=True, exist_ok=False)

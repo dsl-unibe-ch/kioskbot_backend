@@ -12,7 +12,6 @@ from pydantic import BaseModel
 
 from app.config import Settings
 from tests.dataset_config import (
-    answerable_questions_source_path,
     generated_answerable_questions_path,
     langfuse_answerable_dataset_name,
 )
@@ -31,7 +30,7 @@ NUMBER_OF_QUESTIONS = 100
 MAX_CHARS_PER_CHUNK = 750_000
 
 # This path returns the selected prompt to generate the Q&A answerable dataset
-PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")
+PROMPT_PATH = Path("tests/data/prompt_review/run_006/prompt.txt")
 
 
 class QuestionAnswer(BaseModel):
@@ -47,6 +46,24 @@ class QuestionAnswerList(BaseModel):
 
     questions_answers: list[QuestionAnswer]
 
+def metadata_from_source_path(source_path: Path) -> tuple[str, str, str]:
+    """Extract environment, customer name, and timestamp from source path."""
+    parts = source_path.parts
+
+    try:
+        data_index = parts.index("data")
+        environment = parts[data_index + 1]
+        customer_name = parts[data_index + 2]
+        run_timestamp = parts[data_index + 3]
+    except (ValueError, IndexError) as error:
+        message = (
+            "Expected source path format: "
+            "tests/data/<environment>/<customer_name>/<run_timestamp>/"
+            "processed_data.xlsx"
+        )
+        raise ValueError(message) from error
+
+    return environment, customer_name, run_timestamp
 
 def make_client(config: Settings) -> AzureOpenAI:
     """Create Azure OpenAI client."""
@@ -179,21 +196,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Generate answerable Q&A dataset from knowledge base."
     )
-    parser.add_argument(
-        "--customer-name",
-        required=True,
-        help="Customer name, e.g. quality or innovation",
-    )
-    args = parser.parse_args()
-    customer_name = args.customer_name
 
+    parser.add_argument(
+        "--source-path",
+        type=Path,
+        required=True,
+        help=(
+            "Path to the selected processed workbook, for example "
+            "tests/data/dev/quality/1773869498/processed_data.xlsx."
+        ),
+    )
+
+    args = parser.parse_args()
+    source_path = args.source_path
+
+    environment, customer_name, run_timestamp = metadata_from_source_path(source_path)
+    
     config = Settings()  # type: ignore[call-arg]
 
     prompt_template = PROMPT_PATH.read_text(encoding="utf-8")
     logger.info("Using prompt: %s", PROMPT_PATH)
-
-    source_path = answerable_questions_source_path(customer_name)
-    run_timestamp = source_path.parent.name
 
     output_path = generated_answerable_questions_path(customer_name)
     dataset_name = langfuse_answerable_dataset_name(
@@ -201,10 +223,12 @@ def main() -> None:
         run_timestamp,
     )
 
-    logger.info("Reading source: %s", source_path)
-    if not source_path.exists():
-        message = f"Source workbook not found: {source_path}"
-        raise FileNotFoundError(message)
+    logger.info(
+    "source path with environment=%s, customer=%s, timestamp=%s",
+    environment,
+    customer_name,
+    run_timestamp,
+)
 
     df = pd.read_excel(source_path)
     if "text" not in df.columns:

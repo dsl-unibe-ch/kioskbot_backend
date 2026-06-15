@@ -96,24 +96,48 @@ The list of customers can be found in `app/agent/utils.py` under the `customer_n
 <details>
 <summary>Click to expand</summary>
 
-The workflow first uses `download_latest_processed_data.py` to download the latest processed ETL workbook for a given customer from Azure Blob Storage. It then uses `generate_assessment_dataset.py` to generate answerable question–answer pairs with supporting sentences, save them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
+In the file: `download_processed_data.py` a selected workbook from Azure Blob Storage is fetched. Since the latest timestamped ETL folder may still be incomplete, first check the Azure Portal and identify a complete ETL run. The selected blob path should have the format: `<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx`
 
-### To download the latest ETL workbook, run:
+### To download the selected ETL workbook, run:
 ```bash
-make download-latest-processed-data CUSTOMER_NAME=quality
-# or
-make download-latest-processed-data CUSTOMER_NAME=innovation
+make download-processed-data BLOB_PATH=<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make download-processed-data BLOB_PATH=dev/quality/1773869498/processed_data.xlsx
 ```
 
-`The latest workbook will be saved under:`
-tests/data/dev/<CUSTOMER_NAME>/<RUN_TIMESTAMP>/processed_data.xlsx
+ It then uses `generate_assessment_dataset.py` to generate answerable question–answer pairs with supporting sentences, save them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
+
+ ### Optional: prompt review 
+
+Different prompts for generating answerable Q&A pairs can be tested locally before uploading a final dataset to Langfuse. The prompt used for testing is stored here:
+
+`tests/data/prompt_review/answerable_questions_prompt.txt`
+
+To test a new prompt, edit this file and add the prompt you want to try. Then run:
+
+```bash
+make generate-prompt-review-dataset SOURCE_PATH=tests/data/<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make generate-prompt-review-dataset SOURCE_PATH=tests/data/dev/quality/1773869498/processed_data.xlsx
+
+```
+Each run creates a new folder under: `tests/data/prompt_review/run_XXX/`
+
+
+After selecting the best prompt, set the best prompt path in:
+
+`scripts/assessment_data/generate_assessment_dataset.py`
+for example:
+
+`PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")`
+
 
 ### To generate the assessment dataset, run
 
 ```bash
-make generate-assessment-dataset CUSTOMER_NAME=quality
-# or
-make generate-assessment-dataset CUSTOMER_NAME=innovation
+make generate-assessment-dataset SOURCE_PATH=tests/data/<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make generate-assessment-dataset SOURCE_PATH=tests/data/dev/quality/1773869498/processed_data.xlsx
 ```
 
 ### What it produces
@@ -127,30 +151,6 @@ make generate-assessment-dataset CUSTOMER_NAME=innovation
 If the combined text exceeds the model's context window it is automatically split into chunks and questions are generated per chunk.
 
 </details>
-
-### Optional: prompt review before Langfuse upload
-
-Different prompts for generating answerable Q&A pairs can be tested locally before uploading a final dataset to Langfuse. The prompt used for testing is stored here:
-
-`tests/data/prompt_review/answerable_questions_prompt.txt`
-
-To test a new prompt, edit this file and add the prompt you want to try. Then run:
-
-```bash
-make generate-prompt-review-dataset CUSTOMER_NAME=quality
-# or
-make generate-prompt-review-dataset CUSTOMER_NAME=innovation
-```
-Each run creates a new folder under: `tests/data/prompt_review/run_XXX/`
-
-
-After selecting the best prompt, set the best prompt path in:
-
-`scripts/assessment_data/generate_assessment_dataset.py`
-for example:
-
-`PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")`
-
 
 ## Download production user logs
 

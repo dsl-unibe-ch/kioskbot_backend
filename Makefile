@@ -11,20 +11,20 @@ lint:
 	@echo $@
 	$(PYTHON) -m ruff check --fix app demo tests scripts
 
-generate-assessment-dataset:
+download-processed-data:
 	@echo $@
-	@CUSTOMER_NAME=$${CUSTOMER_NAME:?Set CUSTOMER_NAME (e.g. make $@ CUSTOMER_NAME=quality)} ; \
-	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/generate_assessment_dataset.py --customer-name $$CUSTOMER_NAME
-
-download-latest-processed-data:
-	@echo $@
-	@CUSTOMER_NAME=$${CUSTOMER_NAME:?Set CUSTOMER_NAME (e.g. make $@ CUSTOMER_NAME=quality)} ; \
-	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/download_latest_processed_data.py --customer-name $$CUSTOMER_NAME
+	@BLOB_PATH=$${BLOB_PATH:?Set BLOB_PATH (e.g. dev/quality/1773869498/processed_data.xlsx)} ; \
+	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/download_processed_data.py --blob-path $$BLOB_PATH
 
 generate-prompt-review-dataset:
 	@echo $@
-	@CUSTOMER_NAME=$${CUSTOMER_NAME:?Set CUSTOMER_NAME (e.g. make $@ CUSTOMER_NAME=quality)} ; \
-	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/generate_prompt_review_dataset.py --customer-name $$CUSTOMER_NAME
+	@SOURCE_PATH=$${SOURCE_PATH:?Set SOURCE_PATH (e.g. tests/data/dev/quality/1773869498/processed_data.xlsx)} ; \
+	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/generate_prompt_review_dataset.py --source-path $$SOURCE_PATH
+
+generate-assessment-dataset:
+	@echo $@
+	@SOURCE_PATH=$${SOURCE_PATH:?Set SOURCE_PATH (e.g. tests/data/dev/quality/1773869498/processed_data.xlsx)} ; \
+	ENV=dev PYTHONPATH=$(shell pwd) python scripts/assessment_data/generate_assessment_dataset.py --source-path $$SOURCE_PATH
 	
 CUSTOMER_NAME_ARG := $(if $(strip $(customer_name)),--customer_name $(customer_name),)
 
