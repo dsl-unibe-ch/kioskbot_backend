@@ -25,7 +25,7 @@ run-demo: build-image-dev compose-down-dev compose-up-dev
 show-last-trace:
 	@echo $@
 	@ENV=$${ENV:-dev}; \
-	CONN_STR=$$(grep -E '^AZURE_STORAGE_ACCOUNT_PRIMARY_CONNECTION_STRING=' .env.$${ENV} | cut -d'=' -f2-); \
+ma	CONN_STR=$$(grep -E '^AZURE_STORAGE_ACCOUNT_PRIMARY_CONNECTION_STRING=' .env.$${ENV} | cut -d'=' -f2-); \
 	CONTAINER_NAME=$$(grep -E '^AZURE_CONTAINER_STORAGE_NAME=' .env.$${ENV} | cut -d'=' -f2-); \
 	BLOB_NAME=$$(az storage blob list \
 		--connection-string "$$CONN_STR" \
