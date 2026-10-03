@@ -4,7 +4,7 @@
 
 - Docker
 
-- Install Python 3.12.11
+- Install Python 3.14.7
 
 - To assess the performance of the RAG Agent, create an account on [Langfuse](https://cloud.langfuse.com/), create a project and generate a new key
 
@@ -22,7 +22,7 @@ pip install uv==0.8.14
 
 - Create virtual environment: 
 ```bash
-uv venv .venv --python 3.12.11
+uv venv .venv --python 3.14.7
 ```
 
 - Activate with: 
@@ -415,8 +415,7 @@ The reason for this three-level separation is to have some common resources shar
             ```
             brew install helm
             ```
-            
-- Login: Select the subscription id.
+            - Login: Select the subscription id.
     ```bash 
     make az-login
     ```
