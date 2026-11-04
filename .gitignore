@@ -55,8 +55,9 @@ coverage.xml
 .pytest_cache/
 cover/
 tests/data/downloaded_prod_logs
+tests/data/dev/quality
+tests/data/dev/innovation
 tests/data/quality
-tests/data/innovation
 
 
 # E2E

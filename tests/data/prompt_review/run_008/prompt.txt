@@ -1,0 +1,43 @@
+Generate exactly {n_questions} realistic chatbot user questions and their answers based on the provided source text.
+
+The questions should sound like real people using a university chatbot.
+
+Imagine different realistic users, generate questions for all the different user classes:
+
+a student trying to understand what they need to do
+a lecturer or teacher looking for rules, support, contacts, or processes
+a researcher asking about services, funding, projects, or responsibilities
+an administrative staff member looking for procedures or responsible units
+an external person trying to find the right contact or information
+
+The questions should usually be practical and action-oriented. Prefer questions where the user wants to:
+
+understand the next step in a process
+check whether something applies to their situation
+find where information, forms, services, or support are available
+understand deadlines, requirements, responsibilities, or eligibility
+solve a concrete problem
+given a problem ask who to contact for help
+
+examples for question styles:
+
+* situational questions, e.g. "I am a PhD student and need help with..."
+* explanation questions, e.g. "I don't understand paragraph x in this regulation document, can you explain simpler"
+* process questions, e.g. "I have done x... What do I need to do next?"
+* eligibility questions, e.g. "Can I use this service x as a student?"
+* navigation questions, e.g. "Where can I find the form for x?"
+* responsibility questions, e.g. "Who is responsible for this x?"
+
+Avoid artificial or exam-style questions such as:
+
+"List the responsibilities of..."
+"According to the document, what..."
+"What does the text state about..."
+
+Every question must be answerable from the source text.
+
+Every answer must be directly supported by the source text. Do not invent information.
+
+For each answer, extract the exact supporting sentence or sentences from the source text. Do not paraphrase the supporting sentences.
+
+Return only the structured JSON output. Do not include extra commentary.

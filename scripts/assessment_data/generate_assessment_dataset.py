@@ -1,4 +1,4 @@
-﻿"""Generate answerable Q&A assessment dataset from knowledge base."""
+"""Generate answerable Q&A assessment dataset from knowledge base."""
 
 import argparse
 import json
@@ -6,13 +6,12 @@ import logging
 from pathlib import Path
 
 import pandas as pd
+from langfuse._client.client import Langfuse as LangfuseClient
 from openai import AzureOpenAI
 from pydantic import BaseModel
 
 from app.config import Settings
-from langfuse._client.client import Langfuse as LangfuseClient
 from tests.dataset_config import (
-    answerable_questions_source_path,
     generated_answerable_questions_path,
     langfuse_answerable_dataset_name,
 )
@@ -26,8 +25,12 @@ _handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
 logger.addHandler(_handler)
 
 NUMBER_OF_QUESTIONS = 100
-# Stay well under the 272K token model limit (~4 chars/token, leave room for prompt + response)
+# Stay well under the 272K token model limit
+# (~4 chars/token, leave room for prompt + response)
 MAX_CHARS_PER_CHUNK = 750_000
+
+# This path returns the selected prompt to generate the Q&A answerable dataset
+PROMPT_PATH = Path("tests/data/prompt_review/run_008/prompt.txt")
 
 
 class QuestionAnswer(BaseModel):
@@ -43,6 +46,24 @@ class QuestionAnswerList(BaseModel):
 
     questions_answers: list[QuestionAnswer]
 
+def metadata_from_source_path(source_path: Path) -> tuple[str, str, str]:
+    """Extract environment, customer name, and timestamp from source path."""
+    parts = source_path.parts
+
+    try:
+        data_index = parts.index("data")
+        environment = parts[data_index + 1]
+        customer_name = parts[data_index + 2]
+        run_timestamp = parts[data_index + 3]
+    except (ValueError, IndexError) as error:
+        message = (
+            "Expected source path format: "
+            "tests/data/<environment>/<customer_name>/<run_timestamp>/"
+            "processed_data.xlsx"
+        )
+        raise ValueError(message) from error
+
+    return environment, customer_name, run_timestamp
 
 def make_client(config: Settings) -> AzureOpenAI:
     """Create Azure OpenAI client."""
@@ -54,7 +75,7 @@ def make_client(config: Settings) -> AzureOpenAI:
 
 
 def _split_into_chunks(texts: list[str], max_chars: int) -> list[str]:
-    """Bucket rows into chunks where each chunk's combined text stays under max_chars."""
+    """Split document rows into chunks below the character limit."""
     chunks: list[str] = []
     current: list[str] = []
     current_len = 0
@@ -72,18 +93,9 @@ def _split_into_chunks(texts: list[str], max_chars: int) -> list[str]:
     return chunks
 
 
-def _generate_from_chunk(
-    text: str, *, client: AzureOpenAI, config: Settings, n_questions: int
-) -> list[dict]:
+def _generate_from_chunk(text: str, *, client: AzureOpenAI, config: Settings, prompt_template: str, n_questions: int) -> list[dict]:
     """Call the LLM for a single text chunk."""
-    prompt = (
-        f"Generate {n_questions} relevant questions and their answers "
-        "based on the provided text. "
-        "Every answer must be directly supported by the text — do not include questions "
-        "whose answers are not present. "
-        "For each answer, also extract the verbatim supporting sentences from the text. "
-        "Return only the structured JSON — no extra commentary."
-    )
+    prompt = prompt_template.format(n_questions=n_questions)
     completion = client.beta.chat.completions.parse(
         model=config.AZURE_OPENAI_CHAT_DEPLOYMENT,
         messages=[
@@ -106,94 +118,125 @@ def _generate_from_chunk(
     ]
 
 
-def generate_answerable_questions(
-    texts: list[str], *, client: AzureOpenAI, config: Settings
-) -> list[dict]:
-    """Generate answerable Q&A pairs from a list of document texts, chunking as needed."""
+def generate_answerable_questions(texts: list[str], *, client: AzureOpenAI, config: Settings, prompt_template: str) -> list[dict]:
+    """Generate answerable Q&A pairs from document texts."""
     chunks = _split_into_chunks(texts, MAX_CHARS_PER_CHUNK)
-    n_per_chunk = max(1, NUMBER_OF_QUESTIONS // len(chunks))
+    total_chars = sum(len(chunk) for chunk in chunks)
+    questions_per_chunk = [
+        max(1, round(NUMBER_OF_QUESTIONS * len(chunk) / total_chars))
+        for chunk in chunks
+    ]
     logger.info(
-        "Generating Q&A from %d chunk(s), ~%d questions each", len(chunks), n_per_chunk
+        "Generating Q&A from %d chunk(s), %d total requested questions",
+        len(chunks),
+        sum(questions_per_chunk),
     )
     all_cases: list[dict] = []
-    for i, chunk in enumerate(chunks, 1):
-        logger.info("Processing chunk %d/%d (%d chars)...", i, len(chunks), len(chunk))
-        cases = _generate_from_chunk(chunk, client=client, config=config, n_questions=n_per_chunk)
+    for i, (chunk, n_questions) in enumerate(zip(chunks, questions_per_chunk), 1):
+        logger.info(
+            "Processing chunk %d/%d (%d chars, %d questions)...",
+            i,
+            len(chunks),
+            len(chunk),
+            n_questions,
+        )
+        cases = _generate_from_chunk(
+            chunk,
+            client=client,
+            config=config,
+            prompt_template=prompt_template,
+            n_questions=n_questions,
+        )
         all_cases.extend(cases)
-        logger.info("Chunk %d: got %d questions (total so far: %d)", i, len(cases), len(all_cases))
+        logger.info(
+            "Chunk %d: got %d questions (total so far: %d)",
+            i,
+            len(cases),
+            len(all_cases),
+        )
     return all_cases
 
 
-def upload_to_langfuse(
-    cases: list[dict],
-    *,
-    customer_name: str,
-    dataset_name: str,
-    config: Settings,
-) -> None:
+def upload_to_langfuse(cases: list[dict], *, customer_name: str, run_timestamp: str, dataset_name: str, config: Settings) -> None:
     """Upload answerable Q&A cases to a Langfuse dataset."""
     langfuse = LangfuseClient(
         public_key=config.LANGFUSE_PUBLIC_KEY,
         secret_key=config.LANGFUSE_API_KEY,
         host=config.LANGFUSE_HOST,
     )
-    try:
-        langfuse.create_dataset(
-            name=dataset_name,
-            description=f"Answerable Q&A pairs generated from the {customer_name} knowledge base.",
-        )
-        logger.info("Created Langfuse dataset '%s'", dataset_name)
-    except Exception:
-        logger.info("Langfuse dataset '%s' already exists, continuing...", dataset_name)
+    langfuse.create_dataset(
+        name=dataset_name,
+        description=(
+            f"Answerable Q&A pairs generated from the {customer_name} knowledge base."
+        ),
+    )
+    logger.info("Created Langfuse dataset '%s'", dataset_name)
 
     for case in cases:
         langfuse.create_dataset_item(
             dataset_name=dataset_name,
             input={"question": case["question"]},
             expected_output={"groundtruth_answer": case["groundtruth_answer"]},
-            metadata={"customer_name": customer_name},
+            metadata={"customer_name": customer_name, "run_timestamp": run_timestamp},
         )
     langfuse.flush()
     logger.info("Uploaded %d cases to Langfuse dataset '%s'", len(cases), dataset_name)
 
 
 def main() -> None:
+    """Generate and upload an answerable Q&A assessment dataset."""
     parser = argparse.ArgumentParser(
         description="Generate answerable Q&A dataset from knowledge base."
     )
-    parser.add_argument(
-        "--customer-name",
-        required=True,
-        help="Customer name, e.g. quality or innovation",
-    )
-    args = parser.parse_args()
-    customer_name = args.customer_name
 
+    parser.add_argument(
+        "--source-path",
+        type=Path,
+        required=True,
+        help=(
+            "Path to the selected processed workbook, for example "
+            "tests/data/dev/quality/1773869498/processed_data.xlsx."
+        ),
+    )
+
+    args = parser.parse_args()
+    source_path = args.source_path
+
+    environment, customer_name, run_timestamp = metadata_from_source_path(source_path)
+    
     config = Settings()  # type: ignore[call-arg]
 
-    source_path = answerable_questions_source_path(customer_name)
-    output_path = generated_answerable_questions_path(customer_name)
-    dataset_name = langfuse_answerable_dataset_name(customer_name)
+    prompt_template = PROMPT_PATH.read_text(encoding="utf-8")
+    logger.info("Using prompt: %s", PROMPT_PATH)
 
-    logger.info("Reading source: %s", source_path)
-    if not source_path.exists():
-        raise FileNotFoundError(
-            f"Source workbook not found: {source_path}\n"
-            f"Expected: tests/data/{customer_name}/processed_data.xlsx"
-        )
+    output_path = generated_answerable_questions_path(customer_name)
+    dataset_name = langfuse_answerable_dataset_name(
+        customer_name,
+        run_timestamp,
+    )
+
+    logger.info(
+    "source path with environment=%s, customer=%s, timestamp=%s",
+    environment,
+    customer_name,
+    run_timestamp,
+)
 
     df = pd.read_excel(source_path)
     if "text" not in df.columns:
-        raise ValueError(
+        message = (
             f"Expected a 'text' column in {source_path}, found: {list(df.columns)}"
         )
+        raise ValueError(message)
 
     texts = df["text"].dropna().astype(str).tolist()
     total_chars = sum(len(t) for t in texts)
     logger.info("Loaded %d rows, total text length: %d chars", len(texts), total_chars)
 
     client = make_client(config)
-    cases = generate_answerable_questions(texts, client=client, config=config)
+    cases = generate_answerable_questions(
+        texts, client=client, config=config, prompt_template=prompt_template
+    )
     logger.info("Generated %d answerable questions", len(cases))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -204,7 +247,11 @@ def main() -> None:
 
     logger.info("Uploading to Langfuse dataset '%s'", dataset_name)
     upload_to_langfuse(
-        cases, customer_name=customer_name, dataset_name=dataset_name, config=config
+        cases,
+        customer_name=customer_name,
+        run_timestamp=run_timestamp,
+        dataset_name=dataset_name,
+        config=config,
     )
     logger.info("Done")
 

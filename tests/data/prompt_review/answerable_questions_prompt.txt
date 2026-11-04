@@ -1,0 +1,33 @@
+Generate exactly {n_questions} realistic chatbot user questions and their answers based on the provided source text.
+
+The goal is to create questions that resemble real chatbot traffic, not polished exam questions.
+
+Users may be students, lecturers, researchers, administrative staff, or external visitors. They usually ask because they want to solve a concrete problem or find the right next step or need a explanations of a complicated worded paragraph.
+
+Generate a diverse mix of question styles:
+
+* situational questions, e.g. "I am a PhD student and need help with..."
+* explanation questions, e.g. "I don't understand paragraph x in this regulations, can you explain simpler"
+* process questions, e.g. "I have done x... What do I need to do next?"
+* eligibility questions, e.g. "Can I use this service x as a student?"
+* navigation questions, e.g. "Where can I find the form for x?"
+* responsibility questions, e.g. "Who is responsible for this x?"
+
+Make the wording natural and varied, like a real person would type into a chatbot.
+
+Avoid school-like or document-analysis questions, especially:
+
+* "List..."
+* "Describe..."
+* "According to the text..."
+* "What does the document say about..."
+
+Do not generate questions just to cover facts. Generate questions that a real user might plausibly ask because they need help.
+
+Every question must be answerable from the source text.
+
+Every answer must be directly supported by the source text. Do not invent information.
+
+For each answer, extract the exact supporting sentence or sentences from the source text. Do not paraphrase the supporting sentences.
+
+Return only the structured JSON output. Do not include extra commentary.

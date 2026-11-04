@@ -107,22 +107,48 @@ The list of customers can be found in `app/agent/utils.py` under the `customer_n
 <details>
 <summary>Click to expand</summary>
 
-The script reads the knowledge base Excel file for a given customer, generates answerable question–answer pairs (with verbatim supporting sentences), saves them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
+In the file: `download_processed_data.py` a selected workbook from Azure Blob Storage is fetched. Since the latest timestamped ETL folder may still be incomplete, first check the Azure Portal and identify a complete ETL run. The selected blob path should have the format: `<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx`
 
-### Prerequisites
-
-Place the knowledge base workbook at:
+### To download the selected ETL workbook, run:
+```bash
+make download-processed-data BLOB_PATH=<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make download-processed-data BLOB_PATH=dev/quality/1773869498/processed_data.xlsx
 ```
-tests/data/<CUSTOMER_NAME>/processed_data.xlsx
-```
-The workbook must contain a `text` column with the document content.
 
-### Run
+ It then uses `generate_assessment_dataset.py` to generate answerable question–answer pairs with supporting sentences, save them locally as JSONL, and uploads them as a dataset to Langfuse. This dataset is used by `test_rag_agent_answerable_questions.py` to evaluate RAG agent correctness.
+
+ ### Optional: prompt review 
+
+Different prompts for generating answerable Q&A pairs can be tested locally before uploading a final dataset to Langfuse. The prompt used for testing is stored here:
+
+`tests/data/prompt_review/answerable_questions_prompt.txt`
+
+To test a new prompt, edit this file and add the prompt you want to try. Then run:
 
 ```bash
-make generate-assessment-dataset CUSTOMER_NAME=quality
-# or
-make generate-assessment-dataset CUSTOMER_NAME=innovation
+make generate-prompt-review-dataset SOURCE_PATH=tests/data/<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make generate-prompt-review-dataset SOURCE_PATH=tests/data/dev/quality/1773869498/processed_data.xlsx
+
+```
+Each run creates a new folder under: `tests/data/prompt_review/run_XXX/`
+
+
+After selecting the best prompt, set the best prompt path in:
+
+`scripts/assessment_data/generate_assessment_dataset.py`
+for example:
+
+`PROMPT_PATH = Path("tests/data/prompt_review/run_003/prompt.txt")`
+
+
+### To generate the assessment dataset, run
+
+```bash
+make generate-assessment-dataset SOURCE_PATH=tests/data/<environment>/<customer_name>/<run_timestamp>/processed_data.xlsx
+# example
+make generate-assessment-dataset SOURCE_PATH=tests/data/dev/quality/1773869498/processed_data.xlsx
 ```
 
 ### What it produces

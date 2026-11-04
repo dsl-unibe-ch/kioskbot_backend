@@ -69,12 +69,6 @@ def prod_logs_path(customer_name: str, extension: str = "xlsx") -> Path:
     """Return the downloaded prod logs path for a customer."""
     return DOWNLOADED_PROD_LOGS_DIR / f"{customer_name}.{extension}"
 
-
-def answerable_questions_source_path(customer_name: str) -> Path:
-    """Return the source workbook for answerable-questions generation."""
-    return TESTS_DATA_DIR / customer_name / "processed_data.xlsx"
-
-
 def generated_answerable_questions_path(customer_name: str) -> Path:
     """Return the JSONL path for generated answerable questions."""
     return TESTS_DATA_DIR / customer_name / "generated_answerable_questions.jsonl"
@@ -85,6 +79,6 @@ def langfuse_regression_dataset_name(customer_name: str) -> str:
     return f"{customer_name}_regression_cases"
 
 
-def langfuse_answerable_dataset_name(customer_name: str) -> str:
+def langfuse_answerable_dataset_name(customer_name: str, run_timestamp: str) -> str:
     """Return the Langfuse dataset name for answerable Q&A."""
-    return f"{customer_name}_answerable_questions"
+    return f"{customer_name}_answerable_questions_{run_timestamp}"

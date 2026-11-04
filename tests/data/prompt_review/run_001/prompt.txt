@@ -1,0 +1,7 @@
+Generate exactly {n_questions} relevant questions and their answers based on the provided text.
+
+Every answer must be directly supported by the text. Do not include questions whose answers are not present.
+
+For each answer, also extract the verbatim supporting sentences from the text.
+
+Return only the structured JSON — no extra commentary.
